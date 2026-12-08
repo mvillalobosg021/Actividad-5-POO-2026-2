@@ -1,61 +1,53 @@
-import os
 import tkinter as tk
-from tkinter import ttk, messagebox, filedialog
+from tkinter import ttk, messagebox, simpledialog
 
-from lista_empleados import ListaEmpleados
-from ventana_agregar_empleado import VentanaAgregarEmpleado
-from ventana_nomina import VentanaNomina
+from hotel import Hotel
+from ventana_habitaciones import VentanaHabitaciones
+from ventana_salida import VentanaSalida
 
 
 class VentanaPrincipal(tk.Tk):
-    """Ventana principal con el menú: Agregar empleado, Calcular nómina y Guardar archivo."""
+    """Ventana principal del hotel con el menú Consultar habitaciones y Salida de huéspedes.
+    Layout: place (los textos se ubican en una posición relativa de la ventana)."""
 
     def __init__(self):
         super().__init__()
-        self._lista = ListaEmpleados()
-        self.title("Nómina")
+        self._hotel = Hotel()
+        self.title("Hotel")
         self.geometry("300x380")
         self.resizable(False, False)
 
-        # Barra de menú
         barra = tk.Menu(self)
         menu = tk.Menu(barra, tearoff=False)
-        menu.add_command(label="Agregar empleado", command=self._agregar_empleado)
-        menu.add_command(label="Calcular nómina", command=self._calcular_nomina)
-        menu.add_separator()
-        menu.add_command(label="Guardar archivo", command=self._guardar_archivo)
+        menu.add_command(label="Consultar habitaciones", command=self._consultar_habitaciones)
+        menu.add_command(label="Salida de huéspedes", command=self._salida_huespedes)
         barra.add_cascade(label="Menú", menu=menu)
         self.config(menu=barra)
 
-        ttk.Label(self, text="Sistema de Nómina", font=("Segoe UI", 15, "bold")).pack(pady=(130, 5))
-        ttk.Label(self, text="Use el menú para agregar empleados,\ncalcular la nómina o guardar el archivo",
-                  justify="center").pack()
+        # place: relx/rely indican la posición como fracción del ancho/alto de la ventana
+        ttk.Label(self, text="Gestión del Hotel", font=("Segoe UI", 15, "bold")).place(relx=0.5, rely=0.38, anchor="center")
+        ttk.Label(self, text="10 habitaciones simples\n1 a 5: $120.000 por día\n6 a 10: $160.000 por día",
+                  justify="center").place(relx=0.5, rely=0.52, anchor="center")
 
-    def get_lista(self) -> ListaEmpleados:
-        return self._lista
+    def get_hotel(self) -> Hotel:
+        return self._hotel
 
-    def _agregar_empleado(self):
-        VentanaAgregarEmpleado(self, self._lista)
+    def _consultar_habitaciones(self):
+        VentanaHabitaciones(self, self._hotel)
 
-    def _calcular_nomina(self):
-        if self._lista.cantidad_empleados() == 0:
-            messagebox.showwarning("Advertencia", "No hay empleados registrados", parent=self)
-            return
-        VentanaNomina(self, self._lista)
-
-    def _guardar_archivo(self):
-        if self._lista.cantidad_empleados() == 0:
-            messagebox.showwarning("Advertencia", "No hay empleados para guardar", parent=self)
-            return
-        # Cuadro de diálogo para escoger una carpeta
-        carpeta = filedialog.askdirectory(parent=self, title="Seleccione la carpeta donde guardar la nómina")
-        if not carpeta:
+    def _salida_huespedes(self):
+        """Pide el número de la habitación y, si está ocupada, abre la ventana de salida."""
+        entrada = simpledialog.askstring("Salida de huéspedes", "Ingrese el número de la habitación:", parent=self)
+        if entrada is None:
             return  # el usuario canceló
-        ruta = os.path.join(carpeta, "Nómina.txt")
         try:
-            with open(ruta, "w", encoding="utf-8") as archivo:
-                archivo.write(self._lista.convertir_texto())
-            messagebox.showinfo("Mensaje", f"El archivo de la nómina Nómina.txt se ha creado en\n{carpeta}",
-                                parent=self)
-        except OSError as error:
-            messagebox.showerror("Error", f"No se pudo guardar el archivo: {error}", parent=self)
+            numero = int(entrada.strip())
+        except ValueError:
+            messagebox.showerror("Error", "Campo nulo o error en formato de numero", parent=self)
+            return
+        if numero < 1 or numero > Hotel.NUMERO_HABITACIONES:
+            messagebox.showerror("Error", "El número de habitación debe estar entre 1 y 10", parent=self)
+        elif not self._hotel.buscar_habitacion_ocupada(numero):
+            messagebox.showinfo("Mensaje", "La habitación ingresada no ha sido ocupada", parent=self)
+        else:
+            VentanaSalida(self, self._hotel, numero)

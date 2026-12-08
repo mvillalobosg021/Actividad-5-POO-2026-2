@@ -1,4 +1,4 @@
-"""Ejercicio 8.4 - Cuadros de diálogo (Nómina).
+"""Ejercicio 8.5 - Gestión de contenidos (Hotel).
 Ejecute este archivo para iniciar el programa."""
 from ventana_principal import VentanaPrincipal
 
